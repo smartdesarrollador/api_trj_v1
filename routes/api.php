@@ -6,6 +6,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\ConfiguracionesController;
 use App\Http\Controllers\Api\BannerController;
+use App\Http\Controllers\Api\DigitalCardController;
 use Illuminate\Support\Facades\Mail;
 
 /*
@@ -37,6 +38,9 @@ Route::get('configuraciones/imagen/{clave}', [ConfiguracionesController::class, 
 // Rutas públicas para banners
 Route::get('banners', [BannerController::class, 'index']);
 Route::get('banners/{id}', [BannerController::class, 'show']);
+
+// Rutas públicas para tarjetas digitales
+Route::get('digital-cards/{slug}', [DigitalCardController::class, 'getBySlug']);
 
 // Rutas públicas de autenticación
 Route::group(['prefix' => 'auth'], function () {
@@ -88,9 +92,9 @@ Route::group(['middleware' => 'jwt.verify'], function () {
     });
     Route::apiResource('banners', BannerController::class)->except(['index', 'show', 'update']);
     
-    
-    
-    
+    // Rutas para tarjetas digitales (protegidas, requieren autenticación)
+    Route::apiResource('digital-cards', DigitalCardController::class);
+    Route::put('digital-cards/{digitalCard}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
 });
 
 /* Route::post('register',[UserController::class,'register']);
