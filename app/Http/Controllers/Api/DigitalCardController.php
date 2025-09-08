@@ -233,7 +233,7 @@ class DigitalCardController extends Controller
 
         try {
             // Crear directorio si no existe
-            $uploadPath = public_path('storage/digital-cards');
+            $uploadPath = public_path('assets/tarjeta/imagen');
             if (!file_exists($uploadPath)) {
                 mkdir($uploadPath, 0755, true);
             }
@@ -245,7 +245,7 @@ class DigitalCardController extends Controller
             $file->move($uploadPath, $filename);
             
             // Construir la URL relativa
-            $imageUrl = 'storage/digital-cards/' . $filename;
+            $imageUrl = 'assets/tarjeta/imagen/' . $filename;
 
             // Eliminar imagen anterior si existe
             $currentImage = $digitalCard->personalInfo?->photo;

@@ -20,7 +20,7 @@ class DigitalCardSeeder extends Seeder
             ['email' => 'sistema5000smart@gmail.com'],
             [
                 'name' => 'Jeans Enrique Malón Reyna',
-                'password' => bcrypt('password123'),
+                'password' => bcrypt('Password123$'),
                 'rol' => 'autor',
             ]
         );
