@@ -220,6 +220,93 @@ class DigitalCardController extends Controller
         return new DigitalCardResource($digitalCard->load(['personalInfo', 'contactInfo', 'aboutInfo']));
     }
 
+    public function uploadImage(Request $request, DigitalCard $digitalCard): JsonResponse
+    {
+        // Verificar que la tarjeta pertenece al usuario autenticado
+        if ($digitalCard->user_id !== Auth::id()) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048', // Max 2MB
+        ]);
+
+        try {
+            // Crear directorio si no existe
+            $uploadPath = public_path('storage/digital-cards');
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0755, true);
+            }
+
+            $file = $validated['image'];
+            $filename = 'card_' . $digitalCard->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            
+            // Mover el archivo
+            $file->move($uploadPath, $filename);
+            
+            // Construir la URL relativa
+            $imageUrl = 'storage/digital-cards/' . $filename;
+
+            // Eliminar imagen anterior si existe
+            $currentImage = $digitalCard->personalInfo?->photo;
+            if ($currentImage && file_exists(public_path($currentImage))) {
+                unlink(public_path($currentImage));
+            }
+
+            // Actualizar la base de datos
+            $digitalCard->personalInfo()->updateOrCreate(
+                ['digital_card_id' => $digitalCard->id],
+                ['photo' => $imageUrl]
+            );
+
+            return response()->json([
+                'message' => 'Image uploaded successfully',
+                'image_url' => $imageUrl,
+                'full_url' => asset($imageUrl)
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Error uploading image: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function deleteImage(DigitalCard $digitalCard): JsonResponse
+    {
+        // Verificar que la tarjeta pertenece al usuario autenticado
+        if ($digitalCard->user_id !== Auth::id()) {
+            abort(404);
+        }
+
+        try {
+            $currentImage = $digitalCard->personalInfo?->photo;
+            
+            if ($currentImage) {
+                // Eliminar archivo físico
+                $imagePath = public_path($currentImage);
+                if (file_exists($imagePath)) {
+                    unlink($imagePath);
+                }
+
+                // Limpiar campo en base de datos
+                $digitalCard->personalInfo()->updateOrCreate(
+                    ['digital_card_id' => $digitalCard->id],
+                    ['photo' => null]
+                );
+            }
+
+            return response()->json([
+                'message' => 'Image deleted successfully'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Error deleting image: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     private function generateUniqueSlug(string $name, ?int $excludeId = null): string
     {
         $baseSlug = Str::slug($name);

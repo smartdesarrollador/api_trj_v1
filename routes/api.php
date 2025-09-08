@@ -95,6 +95,8 @@ Route::group(['middleware' => 'jwt.verify'], function () {
     // Rutas para tarjetas digitales (protegidas, requieren autenticación)
     Route::apiResource('digital-cards', DigitalCardController::class);
     Route::put('digital-cards/{digitalCard}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
+    Route::post('digital-cards/{digitalCard}/upload-image', [DigitalCardController::class, 'uploadImage']);
+    Route::delete('digital-cards/{digitalCard}/delete-image', [DigitalCardController::class, 'deleteImage']);
 });
 
 /* Route::post('register',[UserController::class,'register']);
