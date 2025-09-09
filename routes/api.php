@@ -99,8 +99,10 @@ Route::group(['middleware' => 'jwt.verify'], function () {
         Route::post('/', [DigitalCardController::class, 'store']);
         Route::get('/{digital_card}', [DigitalCardController::class, 'show']);
         Route::put('/{digital_card}', [DigitalCardController::class, 'update']);
+        Route::post('/{digital_card}/update', [DigitalCardController::class, 'update']); // Nueva ruta POST para update
         Route::delete('/{digital_card}', [DigitalCardController::class, 'destroy']);
         Route::put('/{digital_card}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
+        Route::post('/{digital_card}/toggle-status', [DigitalCardController::class, 'toggleStatus']); // POST para toggle-status
         Route::post('/{digital_card}/upload-image', [DigitalCardController::class, 'uploadImage']);
         Route::delete('/{digital_card}/delete-image', [DigitalCardController::class, 'deleteImage']);
     });

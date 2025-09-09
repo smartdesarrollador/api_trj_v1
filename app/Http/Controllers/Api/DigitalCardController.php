@@ -140,6 +140,12 @@ class DigitalCardController extends Controller
         return new DigitalCardResource($digitalCard);
     }
 
+    /**
+     * Actualizar tarjeta digital
+     * Acepta tanto PUT como POST requests
+     * PUT: /api/digital-cards/{id}
+     * POST: /api/digital-cards/{id}/update
+     */
     public function update(Request $request, DigitalCard $digital_card): DigitalCardResource
     {
         // Verificar permisos: administradores pueden editar cualquier tarjeta, autores solo las suyas
@@ -249,6 +255,12 @@ class DigitalCardController extends Controller
         return new DigitalCardResource($digitalCard);
     }
 
+    /**
+     * Cambiar estado de tarjeta digital
+     * Acepta tanto PUT como POST requests
+     * PUT: /api/digital-cards/{id}/toggle-status
+     * POST: /api/digital-cards/{id}/toggle-status
+     */
     public function toggleStatus(Request $request, DigitalCard $digital_card): DigitalCardResource
     {
         // Verificar permisos: administradores pueden cambiar estado de cualquier tarjeta, autores solo las suyas
