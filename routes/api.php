@@ -40,7 +40,8 @@ Route::get('banners', [BannerController::class, 'index']);
 Route::get('banners/{id}', [BannerController::class, 'show']);
 
 // Rutas públicas para tarjetas digitales
-Route::get('digital-cards/{slug}', [DigitalCardController::class, 'getBySlug']);
+Route::get('tarjetas/{slug}', [DigitalCardController::class, 'getBySlug']);
+
 
 // Rutas públicas de autenticación
 Route::group(['prefix' => 'auth'], function () {
@@ -93,10 +94,16 @@ Route::group(['middleware' => 'jwt.verify'], function () {
     Route::apiResource('banners', BannerController::class)->except(['index', 'show', 'update']);
     
     // Rutas para tarjetas digitales (protegidas, requieren autenticación)
-    Route::apiResource('digital-cards', DigitalCardController::class);
-    Route::put('digital-cards/{digitalCard}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
-    Route::post('digital-cards/{digitalCard}/upload-image', [DigitalCardController::class, 'uploadImage']);
-    Route::delete('digital-cards/{digitalCard}/delete-image', [DigitalCardController::class, 'deleteImage']);
+    Route::prefix('digital-cards')->group(function () {
+        Route::get('/', [DigitalCardController::class, 'index']);
+        Route::post('/', [DigitalCardController::class, 'store']);
+        Route::get('/{digital_card}', [DigitalCardController::class, 'show']);
+        Route::put('/{digital_card}', [DigitalCardController::class, 'update']);
+        Route::delete('/{digital_card}', [DigitalCardController::class, 'destroy']);
+        Route::put('/{digital_card}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
+        Route::post('/{digital_card}/upload-image', [DigitalCardController::class, 'uploadImage']);
+        Route::delete('/{digital_card}/delete-image', [DigitalCardController::class, 'deleteImage']);
+    });
 });
 
 /* Route::post('register',[UserController::class,'register']);
