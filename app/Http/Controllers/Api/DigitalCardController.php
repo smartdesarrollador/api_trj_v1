@@ -17,12 +17,45 @@ use Illuminate\Validation\ValidationException;
 
 class DigitalCardController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $digitalCards = DigitalCard::with(['personalInfo', 'contactInfo', 'aboutInfo'])
-            ->where('user_id', Auth::id())
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        $query = DigitalCard::with(['personalInfo', 'contactInfo', 'aboutInfo']);
+        
+        // Si es administrador, puede ver todas las tarjetas, si es autor solo las suyas
+        if (Auth::user()->rol !== 'administrador') {
+            $query->where('user_id', Auth::id());
+        }
+        
+        // Aplicar filtros si los hay
+        if ($request->has('search') && !empty($request->search)) {
+            $search = $request->search;
+            $query->whereHas('personalInfo', function($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%");
+            });
+        }
+        
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('is_active', $request->status === 'active');
+        }
+        
+        if ($request->has('visibility') && $request->visibility !== 'all') {
+            $query->where('is_public', $request->visibility === 'public');
+        }
+        
+        // Ordenamiento
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortOrder = $request->get('sort_order', 'desc');
+        
+        if ($sortBy === 'name') {
+            $query->leftJoin('digital_card_personal_infos', 'digital_cards.id', '=', 'digital_card_personal_infos.digital_card_id')
+                  ->orderBy('digital_card_personal_infos.name', $sortOrder)
+                  ->select('digital_cards.*');
+        } else {
+            $query->orderBy($sortBy, $sortOrder);
+        }
+        
+        $perPage = $request->get('per_page', 10);
+        $digitalCards = $query->paginate($perPage);
 
         return DigitalCardResource::collection($digitalCards);
     }
@@ -95,9 +128,13 @@ class DigitalCardController extends Controller
             ->firstOrFail();
 
         // Verificar permisos después de obtener la tarjeta
-        if ($digitalCard->user_id !== Auth::id() && 
-            (!$digitalCard->is_public || !$digitalCard->is_active)) {
-            abort(404);
+        // Los administradores pueden ver cualquier tarjeta
+        // Los autores solo pueden ver sus propias tarjetas o tarjetas públicas activas
+        if (Auth::user()->rol !== 'administrador') {
+            if ($digitalCard->user_id !== Auth::id() && 
+                (!$digitalCard->is_public || !$digitalCard->is_active)) {
+                abort(404);
+            }
         }
 
         return new DigitalCardResource($digitalCard);
@@ -105,8 +142,8 @@ class DigitalCardController extends Controller
 
     public function update(Request $request, DigitalCard $digitalCard): DigitalCardResource
     {
-        // Verificar que la tarjeta pertenece al usuario autenticado
-        if ($digitalCard->user_id !== Auth::id()) {
+        // Verificar permisos: administradores pueden editar cualquier tarjeta, autores solo las suyas
+        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -179,12 +216,21 @@ class DigitalCardController extends Controller
 
     public function destroy(DigitalCard $digitalCard): JsonResponse
     {
-        // Verificar que la tarjeta pertenece al usuario autenticado
-        if ($digitalCard->user_id !== Auth::id()) {
+        // Verificar permisos: administradores pueden eliminar cualquier tarjeta, autores solo las suyas
+        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
             abort(404);
         }
         
         try {
+            // Eliminar imágenes asociadas antes de eliminar la tarjeta
+            $currentImage = $digitalCard->personalInfo?->photo;
+            if ($currentImage) {
+                $imagePath = public_path($currentImage);
+                if (file_exists($imagePath)) {
+                    unlink($imagePath);
+                }
+            }
+            
             $digitalCard->delete();
             return response()->json(['message' => 'Digital card deleted successfully'], 200);
         } catch (\Exception $e) {
@@ -205,8 +251,8 @@ class DigitalCardController extends Controller
 
     public function toggleStatus(Request $request, DigitalCard $digitalCard): DigitalCardResource
     {
-        // Verificar que la tarjeta pertenece al usuario autenticado
-        if ($digitalCard->user_id !== Auth::id()) {
+        // Verificar permisos: administradores pueden cambiar estado de cualquier tarjeta, autores solo las suyas
+        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -222,8 +268,8 @@ class DigitalCardController extends Controller
 
     public function uploadImage(Request $request, DigitalCard $digitalCard): JsonResponse
     {
-        // Verificar que la tarjeta pertenece al usuario autenticado
-        if ($digitalCard->user_id !== Auth::id()) {
+        // Verificar permisos: administradores pueden subir imagen a cualquier tarjeta, autores solo las suyas
+        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -274,8 +320,8 @@ class DigitalCardController extends Controller
 
     public function deleteImage(DigitalCard $digitalCard): JsonResponse
     {
-        // Verificar que la tarjeta pertenece al usuario autenticado
-        if ($digitalCard->user_id !== Auth::id()) {
+        // Verificar permisos: administradores pueden eliminar imagen de cualquier tarjeta, autores solo las suyas
+        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
             abort(404);
         }
 
