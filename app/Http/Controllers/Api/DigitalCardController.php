@@ -140,10 +140,10 @@ class DigitalCardController extends Controller
         return new DigitalCardResource($digitalCard);
     }
 
-    public function update(Request $request, DigitalCard $digitalCard): DigitalCardResource
+    public function update(Request $request, DigitalCard $digital_card): DigitalCardResource
     {
         // Verificar permisos: administradores pueden editar cualquier tarjeta, autores solo las suyas
-        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
+        if (Auth::user()->rol !== 'administrador' && $digital_card->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -171,41 +171,41 @@ class DigitalCardController extends Controller
         ]);
 
         try {
-            return DB::transaction(function () use ($digitalCard, $validated) {
-                $digitalCard->update([
-                    'is_active' => $validated['is_active'] ?? $digitalCard->is_active,
-                    'is_public' => $validated['is_public'] ?? $digitalCard->is_public,
+            return DB::transaction(function () use ($digital_card, $validated) {
+                $digital_card->update([
+                    'is_active' => $validated['is_active'] ?? $digital_card->is_active,
+                    'is_public' => $validated['is_public'] ?? $digital_card->is_public,
                 ]);
 
                 if (isset($validated['personalInfo'])) {
-                    $digitalCard->personalInfo()->updateOrCreate(
-                        ['digital_card_id' => $digitalCard->id],
+                    $digital_card->personalInfo()->updateOrCreate(
+                        ['digital_card_id' => $digital_card->id],
                         $validated['personalInfo']
                     );
                     
                     if (isset($validated['personalInfo']['name']) && 
-                        $validated['personalInfo']['name'] !== $digitalCard->personalInfo?->name) {
-                        $digitalCard->update([
-                            'slug' => $this->generateUniqueSlug($validated['personalInfo']['name'], $digitalCard->id)
+                        $validated['personalInfo']['name'] !== $digital_card->personalInfo?->name) {
+                        $digital_card->update([
+                            'slug' => $this->generateUniqueSlug($validated['personalInfo']['name'], $digital_card->id)
                         ]);
                     }
                 }
 
                 if (isset($validated['contact'])) {
-                    $digitalCard->contactInfo()->updateOrCreate(
-                        ['digital_card_id' => $digitalCard->id],
+                    $digital_card->contactInfo()->updateOrCreate(
+                        ['digital_card_id' => $digital_card->id],
                         $validated['contact']
                     );
                 }
 
                 if (isset($validated['about'])) {
-                    $digitalCard->aboutInfo()->updateOrCreate(
-                        ['digital_card_id' => $digitalCard->id],
+                    $digital_card->aboutInfo()->updateOrCreate(
+                        ['digital_card_id' => $digital_card->id],
                         $validated['about']
                     );
                 }
 
-                return new DigitalCardResource($digitalCard->fresh(['personalInfo', 'contactInfo', 'aboutInfo']));
+                return new DigitalCardResource($digital_card->fresh(['personalInfo', 'contactInfo', 'aboutInfo']));
             });
         } catch (\Exception $e) {
             throw ValidationException::withMessages([
@@ -214,16 +214,16 @@ class DigitalCardController extends Controller
         }
     }
 
-    public function destroy(DigitalCard $digitalCard): JsonResponse
+    public function destroy(DigitalCard $digital_card): JsonResponse
     {
         // Verificar permisos: administradores pueden eliminar cualquier tarjeta, autores solo las suyas
-        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
+        if (Auth::user()->rol !== 'administrador' && $digital_card->user_id !== Auth::id()) {
             abort(404);
         }
         
         try {
             // Eliminar imágenes asociadas antes de eliminar la tarjeta
-            $currentImage = $digitalCard->personalInfo?->photo;
+            $currentImage = $digital_card->personalInfo?->photo;
             if ($currentImage) {
                 $imagePath = public_path($currentImage);
                 if (file_exists($imagePath)) {
@@ -231,7 +231,7 @@ class DigitalCardController extends Controller
                 }
             }
             
-            $digitalCard->delete();
+            $digital_card->delete();
             return response()->json(['message' => 'Digital card deleted successfully'], 200);
         } catch (\Exception $e) {
             return response()->json(['error' => 'Error deleting digital card'], 500);
@@ -249,10 +249,10 @@ class DigitalCardController extends Controller
         return new DigitalCardResource($digitalCard);
     }
 
-    public function toggleStatus(Request $request, DigitalCard $digitalCard): DigitalCardResource
+    public function toggleStatus(Request $request, DigitalCard $digital_card): DigitalCardResource
     {
         // Verificar permisos: administradores pueden cambiar estado de cualquier tarjeta, autores solo las suyas
-        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
+        if (Auth::user()->rol !== 'administrador' && $digital_card->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -261,15 +261,15 @@ class DigitalCardController extends Controller
             'is_public' => 'sometimes|boolean',
         ]);
 
-        $digitalCard->update($validated);
+        $digital_card->update($validated);
 
-        return new DigitalCardResource($digitalCard->load(['personalInfo', 'contactInfo', 'aboutInfo']));
+        return new DigitalCardResource($digital_card->load(['personalInfo', 'contactInfo', 'aboutInfo']));
     }
 
-    public function uploadImage(Request $request, DigitalCard $digitalCard): JsonResponse
+    public function uploadImage(Request $request, DigitalCard $digital_card): JsonResponse
     {
         // Verificar permisos: administradores pueden subir imagen a cualquier tarjeta, autores solo las suyas
-        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
+        if (Auth::user()->rol !== 'administrador' && $digital_card->user_id !== Auth::id()) {
             abort(404);
         }
 
@@ -285,7 +285,7 @@ class DigitalCardController extends Controller
             }
 
             $file = $validated['image'];
-            $filename = 'card_' . $digitalCard->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $filename = 'card_' . $digital_card->id . '_' . time() . '.' . $file->getClientOriginalExtension();
             
             // Mover el archivo
             $file->move($uploadPath, $filename);
@@ -294,14 +294,14 @@ class DigitalCardController extends Controller
             $imageUrl = 'assets/tarjeta/imagen/' . $filename;
 
             // Eliminar imagen anterior si existe
-            $currentImage = $digitalCard->personalInfo?->photo;
+            $currentImage = $digital_card->personalInfo?->photo;
             if ($currentImage && file_exists(public_path($currentImage))) {
                 unlink(public_path($currentImage));
             }
 
             // Actualizar la base de datos
-            $digitalCard->personalInfo()->updateOrCreate(
-                ['digital_card_id' => $digitalCard->id],
+            $digital_card->personalInfo()->updateOrCreate(
+                ['digital_card_id' => $digital_card->id],
                 ['photo' => $imageUrl]
             );
 
@@ -318,15 +318,15 @@ class DigitalCardController extends Controller
         }
     }
 
-    public function deleteImage(DigitalCard $digitalCard): JsonResponse
+    public function deleteImage(DigitalCard $digital_card): JsonResponse
     {
         // Verificar permisos: administradores pueden eliminar imagen de cualquier tarjeta, autores solo las suyas
-        if (Auth::user()->rol !== 'administrador' && $digitalCard->user_id !== Auth::id()) {
+        if (Auth::user()->rol !== 'administrador' && $digital_card->user_id !== Auth::id()) {
             abort(404);
         }
 
         try {
-            $currentImage = $digitalCard->personalInfo?->photo;
+            $currentImage = $digital_card->personalInfo?->photo;
             
             if ($currentImage) {
                 // Eliminar archivo físico
@@ -336,8 +336,8 @@ class DigitalCardController extends Controller
                 }
 
                 // Limpiar campo en base de datos
-                $digitalCard->personalInfo()->updateOrCreate(
-                    ['digital_card_id' => $digitalCard->id],
+                $digital_card->personalInfo()->updateOrCreate(
+                    ['digital_card_id' => $digital_card->id],
                     ['photo' => null]
                 );
             }

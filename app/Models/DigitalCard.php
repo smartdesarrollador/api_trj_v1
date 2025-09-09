@@ -45,8 +45,4 @@ class DigitalCard extends Model
         return $this->hasOne(DigitalCardAboutInfo::class);
     }
 
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
-    }
 }
