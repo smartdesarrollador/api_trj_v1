@@ -184,9 +184,18 @@ class DigitalCardController extends Controller
                 ]);
 
                 if (isset($validated['personalInfo'])) {
+                    // Preservar foto actual si no se envía en el request
+                    $personalInfoData = $validated['personalInfo'];
+                    if (!isset($personalInfoData['photo'])) {
+                        $currentPersonalInfo = $digital_card->personalInfo;
+                        if ($currentPersonalInfo && $currentPersonalInfo->photo) {
+                            $personalInfoData['photo'] = $currentPersonalInfo->photo;
+                        }
+                    }
+                    
                     $digital_card->personalInfo()->updateOrCreate(
                         ['digital_card_id' => $digital_card->id],
-                        $validated['personalInfo']
+                        $personalInfoData
                     );
                     
                     if (isset($validated['personalInfo']['name']) && 
