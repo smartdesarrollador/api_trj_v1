@@ -28,7 +28,6 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             ConfiguracionesSeeder::class,
             BannerSeeder::class,
-            DigitalCardSeeder::class,
         ]);
     }
 }

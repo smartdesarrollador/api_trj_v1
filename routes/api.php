@@ -6,7 +6,6 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\ConfiguracionesController;
 use App\Http\Controllers\Api\BannerController;
-use App\Http\Controllers\Api\DigitalCardController;
 use Illuminate\Support\Facades\Mail;
 
 /*
@@ -38,10 +37,6 @@ Route::get('configuraciones/imagen/{clave}', [ConfiguracionesController::class, 
 // Rutas públicas para banners
 Route::get('banners', [BannerController::class, 'index']);
 Route::get('banners/{id}', [BannerController::class, 'show']);
-
-// Rutas públicas para tarjetas digitales
-Route::get('tarjetas/{slug}', [DigitalCardController::class, 'getBySlug']);
-
 
 // Rutas públicas de autenticación
 Route::group(['prefix' => 'auth'], function () {
@@ -93,19 +88,9 @@ Route::group(['middleware' => 'jwt.verify'], function () {
     });
     Route::apiResource('banners', BannerController::class)->except(['index', 'show', 'update']);
     
-    // Rutas para tarjetas digitales (protegidas, requieren autenticación)
-    Route::prefix('digital-cards')->group(function () {
-        Route::get('/', [DigitalCardController::class, 'index']);
-        Route::post('/', [DigitalCardController::class, 'store']);
-        Route::get('/{digital_card}', [DigitalCardController::class, 'show']);
-        Route::put('/{digital_card}', [DigitalCardController::class, 'update']);
-        Route::post('/{digital_card}/update', [DigitalCardController::class, 'update']); // Nueva ruta POST para update
-        Route::delete('/{digital_card}', [DigitalCardController::class, 'destroy']);
-        Route::put('/{digital_card}/toggle-status', [DigitalCardController::class, 'toggleStatus']);
-        Route::post('/{digital_card}/toggle-status', [DigitalCardController::class, 'toggleStatus']); // POST para toggle-status
-        Route::post('/{digital_card}/upload-image', [DigitalCardController::class, 'uploadImage']);
-        Route::delete('/{digital_card}/delete-image', [DigitalCardController::class, 'deleteImage']);
-    });
+    
+    
+    
 });
 
 /* Route::post('register',[UserController::class,'register']);
